@@ -1,0 +1,19 @@
+{
+  "name": "advent-of-code-2026",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "new": "bun run src/framework/cli.ts new",
+    "fetch": "bun run src/framework/cli.ts fetch",
+    "solve": "bun run src/framework/cli.ts solve",
+    "bench": "bun run src/framework/cli.ts bench",
+    "test": "bun test",
+    "watch": "bun --watch test",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.0"
+  }
+}

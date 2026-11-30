@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+coverage/
+.DS_Store
+*.log
+
+# Advent of Code puzzle inputs & examples
+inputs/**/input.txt
+inputs/**/example*.txt
