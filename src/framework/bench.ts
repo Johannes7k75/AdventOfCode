@@ -1,3 +1,4 @@
+import { withDebugScope } from "../lib/debug.ts";
 import type {
   Answer,
   BenchMetric,
@@ -50,8 +51,9 @@ export function runDay<TParsed>(
   let part2Result: PartResult | undefined;
 
   if (options.part !== 2 && mod.part1) {
+    const part1Fn = mod.part1;
     const start = nowMs();
-    const answer = mod.part1(parsedForPart1);
+    const answer = withDebugScope(() => part1Fn(parsedForPart1));
     const durationMs = nowMs() - start;
 
     const expected = options.checkExpected ? mod.expected?.part1 : undefined;
@@ -65,12 +67,13 @@ export function runDay<TParsed>(
   }
 
   if (options.part !== 1 && mod.part2) {
+    const part2Fn = mod.part2;
     // Re-parse outside the Part 2 timer unless shareParsed is enabled so mutations never leak.
     const parsedForPart2 =
       mod.shareParsed || options.part === 2 ? parsedForPart1 : parseFn(rawInput);
 
     const start = nowMs();
-    const answer = mod.part2(parsedForPart2);
+    const answer = withDebugScope(() => part2Fn(parsedForPart2));
     const durationMs = nowMs() - start;
 
     const expected = options.checkExpected ? mod.expected?.part2 : undefined;

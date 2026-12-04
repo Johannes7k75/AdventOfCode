@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
+import { withDebugScope } from "../lib/debug.ts";
 import {
   formatDay,
   getDayDir,
@@ -226,6 +227,23 @@ function mergeExpected(
   return { part1, part2 };
 }
 
+async function withExampleTestEnv(
+  isExample: boolean,
+  run: () => Promise<void>,
+): Promise<void> {
+  const prev = process.env.AOC_TEST;
+  process.env.AOC_TEST = isExample ? "1" : "0";
+  try {
+    await withDebugScope(run);
+  } finally {
+    if (prev === undefined) {
+      delete process.env.AOC_TEST;
+    } else {
+      process.env.AOC_TEST = prev;
+    }
+  }
+}
+
 export function testDay<TParsed = string>(
   day: number,
   mod: DayModule<TParsed>,
@@ -257,11 +275,15 @@ export function testDay<TParsed = string>(
         const expectedPart1 = example.part1;
         const part1Fn = mod.part1;
         test(`part 1 - ${exampleName}`, async () => {
-          const raw = await resolveExampleInput(day, example.input, {
-            year,
-            rootDir,
+          await withExampleTestEnv(true, async () => {
+            const raw = await resolveExampleInput(day, example.input, {
+              
+              year,
+              
+              rootDir,
+            });
+            expect(part1Fn(parseFn(raw))).toBe(expectedPart1);
           });
-          expect(part1Fn(parseFn(raw))).toBe(expectedPart1);
         });
       }
 
@@ -269,11 +291,15 @@ export function testDay<TParsed = string>(
         const expectedPart2 = example.part2;
         const part2Fn = mod.part2;
         test(`part 2 - ${exampleName}`, async () => {
-          const raw = await resolveExampleInput(day, example.input, {
-            year,
-            rootDir,
+          await withExampleTestEnv(true, async () => {
+            const raw = await resolveExampleInput(day, example.input, {
+              
+              year,
+              
+              rootDir,
+            });
+            expect(part2Fn(parseFn(raw))).toBe(expectedPart2);
           });
-          expect(part2Fn(parseFn(raw))).toBe(expectedPart2);
         });
       }
     }
@@ -294,12 +320,17 @@ export function testDay<TParsed = string>(
       const part1Fn = mod.part1;
       if (hasRealInput) {
         test("part 1 - real input", async () => {
-          const raw = await readInput(day, {
-            year,
-            filename: "input.txt",
-            rootDir,
+          await withExampleTestEnv(false, async () => {
+            const raw = await readInput(day, {
+              
+              year,
+              
+              filename: "input.txt",
+              
+              rootDir,
+            });
+            expect(part1Fn(parseFn(raw))).toBe(expectedPart1);
           });
-          expect(part1Fn(parseFn(raw))).toBe(expectedPart1);
         });
       } else {
         test.skip(
@@ -314,12 +345,17 @@ export function testDay<TParsed = string>(
       const part2Fn = mod.part2;
       if (hasRealInput) {
         test("part 2 - real input", async () => {
-          const raw = await readInput(day, {
-            year,
-            filename: "input.txt",
-            rootDir,
+          await withExampleTestEnv(false, async () => {
+            const raw = await readInput(day, {
+              
+              year,
+              
+              filename: "input.txt",
+              
+              rootDir,
+            });
+            expect(part2Fn(parseFn(raw))).toBe(expectedPart2);
           });
-          expect(part2Fn(parseFn(raw))).toBe(expectedPart2);
         });
       } else {
         test.skip(

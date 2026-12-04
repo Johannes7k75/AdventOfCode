@@ -47,11 +47,6 @@ export function part2(data: ReturnType<typeof parse>) {
   void data;
   return undefined;
 }
-
-export const expected = {
-  part1: undefined,
-  part2: undefined
-}
 `;
 }
 
@@ -67,7 +62,10 @@ testDay(${day}, day${padded}, {
 }
 
 function renderTestYamlTemplate(): string {
-  return `tests:
+  return`# expected:
+  #  part1:
+  #  part2:
+  tests:
   # - name: example
   #   part1:
   #   part2:
@@ -132,7 +130,9 @@ function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
-    if (arg.startsWith("--")) {
+    if (arg === "--debug" || arg === "-d") {
+      flags.set("debug", true);
+    } else if (arg.startsWith("--")) {
       const eqIdx = arg.indexOf("=");
       if (eqIdx !== -1) {
         flags.set(arg.slice(2, eqIdx), arg.slice(eqIdx + 1));
@@ -455,7 +455,7 @@ function printHelp(): void {
 Usage:
   bun run new <day | YYYY/day> [--year YYYY | -y YYYY] [--title "..."] [--fetch] [--force]
   bun run fetch <day | YYYY/day> [--year YYYY | -y YYYY] [--force]
-  bun run solve [day | YYYY/day | all | latest] [--year YYYY | --year all | --all-years] [--example [file]] [--part 1|2] [--raw]
+  bun run solve [day | YYYY/day | all | latest] [--year YYYY | --year all | --all-years] [--example [file]] [--part 1|2] [--raw] [--debug]
   bun run bench [day | YYYY/day | all | latest] [--year YYYY | --year all | --all-years] [--runs 50] [--warmup 5]
 `);
 }
@@ -467,6 +467,10 @@ async function main(): Promise<void> {
   if (!command || command === "--help" || command === "-h" || parsed.flags.get("help")) {
     printHelp();
     return;
+  }
+
+  if (parsed.flags.get("debug") === true) {
+    process.env.DEBUG = "1";
   }
 
   switch (command) {
