@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Advent of Code Day Test Specification",
+  "description": "Declarative test cases (inputs and expected outputs) for an Advent of Code day.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "properties": {
+    "tests": {
+      "description": "List of example or custom test cases for this day.",
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/definitions/testCase"
+      }
+    },
+    "examples": {
+      "description": "Alias for `tests`.",
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/definitions/testCase"
+      }
+    },
+    "expected": {
+      "description": "Expected answers for the real puzzle input (`inputs/<year>/dayXX/input.txt`).",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "part1": {
+          "$ref": "#/definitions/answer",
+          "description": "Expected Part 1 answer for the real input."
+        },
+        "part2": {
+          "$ref": "#/definitions/answer",
+          "description": "Expected Part 2 answer for the real input."
+        }
+      }
+    }
+  },
+  "not": {
+    "allOf": [
+      {
+        "required": ["tests"],
+        "properties": {
+          "tests": { "type": "array" }
+        }
+      },
+      {
+        "required": ["examples"],
+        "properties": {
+          "examples": { "type": "array" }
+        }
+      }
+    ]
+  },
+  "definitions": {
+    "answer": {
+      "description": "Expected puzzle answer (string, number, or null/omitted to skip).",
+      "type": ["string", "number", "null"]
+    },
+    "testCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "description": "Optional display name for this test case."
+        },
+        "data": {
+          "type": ["string", "number"],
+          "description": "Inline puzzle input text (supports YAML multiline block scalars such as `|`)."
+        },
+        "input": {
+          "description": "Alias for `data`, or `{ file: string }` referencing a file under `inputs/<year>/dayXX/`.",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" },
+            {
+              "type": "object",
+              "required": ["file"],
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Filename under `inputs/<year>/dayXX/`."
+                }
+              }
+            }
+          ]
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Filename under `inputs/<year>/dayXX/` to read as input."
+        },
+        "part1": {
+          "$ref": "#/definitions/answer",
+          "description": "Expected answer for Part 1."
+        },
+        "part2": {
+          "$ref": "#/definitions/answer",
+          "description": "Expected answer for Part 2."
+        }
+      },
+      "oneOf": [
+        { "required": ["data"] },
+        { "required": ["input"] },
+        { "required": ["file"] }
+      ]
+    }
+  }
+}

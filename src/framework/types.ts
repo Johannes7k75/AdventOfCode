@@ -33,7 +33,18 @@ export interface LoadedDay<TParsed = any> {
 
 export interface DayTestSpec {
   readonly year?: number;
+  /**
+   * Path to a YAML test file (relative to `src/days/<year>/dayXX` or absolute).
+   * Defaults to auto-loading `test.yml` (or `test.yaml`) if present.
+   * Pass `false` to disable YAML auto-loading.
+   */
+  readonly file?: string | false;
   readonly examples?: readonly ExampleCase[];
+  readonly expected?: ExpectedAnswers;
+}
+
+export interface YamlTestSpec {
+  readonly examples: readonly ExampleCase[];
   readonly expected?: ExpectedAnswers;
 }
 

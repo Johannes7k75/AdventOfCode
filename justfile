@@ -28,13 +28,13 @@ example target *args:
 bench *args:
     bun run bench "$@"
 
-# Run tests (e.g. `just test`, `just test 2024`, `just test 2024/day01`)
+# Run tests (e.g. `just test`, `just test 2026/3 --part 1`, `just test 2026/day03 --part 2,1`)
 test *args:
-    bun test "$@"
+    bun run src/framework/test-cli.ts "$@"
 
-# Watch tests for instant feedback on save (e.g. `just watch 2024/day01`)
+# Watch tests for instant feedback on save (e.g. `just watch 2026/3 --part 2`)
 watch *args:
-    bun --watch test "$@"
+    bun run src/framework/test-cli.ts --watch "$@"
 
 # Run strict TypeScript typecheck
 typecheck:

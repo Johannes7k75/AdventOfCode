@@ -17,4 +17,18 @@
             ],
         },
     },
+    "lsp": {
+        "yaml-language-server": {
+            "settings": {
+                "yaml": {
+                    "schemas": {
+                        "./src/framework/test.schema.json": [
+                            "src/days/*/day*/test.yml",
+                            "src/days/*/day*/test.yaml",
+                        ],
+                    },
+                },
+            },
+        },
+    },
 }

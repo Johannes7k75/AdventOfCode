@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fetchDayInput } from "@/framework/aoc-client";
@@ -15,6 +15,16 @@ import {
 } from "@/framework/io";
 import { discoverDays } from "@/framework/registry";
 import { renderTable, stripAnsi } from "@/framework/table";
+import {
+  buildBunTestCommand,
+  parsePartsFlag,
+  resolveTestTarget,
+} from "@/framework/test-cli";
+import {
+  loadYamlTestFileSync,
+  parseYamlTestSpec,
+  resolveDayTestYamlPath,
+} from "@/framework/test-harness";
 import type { LoadedDay } from "@/framework/types";
 
 const tempDirs: string[] = [];
@@ -52,6 +62,69 @@ describe("framework", () => {
     expect(parseDayTarget("2024/05")).toEqual({ year: 2024, day: 5 });
     expect(parseDayTarget("2019-12", 2019)).toEqual({ year: 2019, day: 12 });
     expect(() => parseDayTarget("2024/1", 2023)).toThrow("Conflicting years");
+  });
+
+  test("test-cli resolves day target shorthands and --part filters", () => {
+    expect(parsePartsFlag("1")).toEqual([1]);
+    expect(parsePartsFlag("2")).toEqual([2]);
+    expect(parsePartsFlag("2,1")).toEqual([1, 2]);
+    expect(parsePartsFlag("1, 2")).toEqual([1, 2]);
+    expect(() => parsePartsFlag("")).toThrow("Missing value");
+    expect(() => parsePartsFlag("3")).toThrow("Invalid part");
+    expect(() => parsePartsFlag("1,")).toThrow("Invalid part");
+
+    expect(resolveTestTarget("2026/day03")).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("2026/day3")).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("2026/03")).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("2026/3")).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("2026-3")).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("3", { defaultYear: 2026 })).toBe("src/days/2026/day03");
+    expect(resolveTestTarget("day03", { flagYear: 2025 })).toBe("src/days/2025/day03");
+    expect(resolveTestTarget("2025")).toBe("src/days/2025");
+    expect(resolveTestTarget("tests/lib/framework.test.ts")).toBe(
+      "tests/lib/framework.test.ts",
+    );
+
+    expect(buildBunTestCommand([]).command).toEqual(["bun", "test"]);
+    expect(
+      buildBunTestCommand(["2026/day03", "--part", "2,1"]).command,
+    ).toEqual(["bun", "test", "src/days/2026/day03", "-t", "part (?:1|2) -"]);
+    expect(
+      buildBunTestCommand(["2026/03", "--part", "1"]).command,
+    ).toEqual(["bun", "test", "src/days/2026/day03", "-t", "part 1 -"]);
+    expect(
+      buildBunTestCommand(["2026/3", "--part=2"]).command,
+    ).toEqual(["bun", "test", "src/days/2026/day03", "-t", "part 2 -"]);
+    expect(
+      buildBunTestCommand(["--watch", "2026/3", "-p", "2", "-t", "rotated"])
+        .command,
+    ).toEqual([
+      "bun",
+      "--watch",
+      "test",
+      "src/days/2026/day03",
+      "-t",
+      "part 2 -.*(?:rotated)",
+    ]);
+    expect(
+      buildBunTestCommand(["--year", "2025", "--part", "1"]).command,
+    ).toEqual(["bun", "test", "src/days/2025", "-t", "part 1 -"]);
+    expect(
+      buildBunTestCommand(["tests/lib/framework.test.ts", "--timeout", "5000"])
+        .command,
+    ).toEqual([
+      "bun",
+      "test",
+      "tests/lib/framework.test.ts",
+      "--timeout",
+      "5000",
+    ]);
+    expect(() =>
+      buildBunTestCommand(["2026/3", "--year", "2025"]),
+    ).toThrow("Conflicting years");
+    expect(() => buildBunTestCommand(["2026/3", "--part"])).toThrow(
+      "Missing value",
+    );
   });
 
   test("runDay isolates parsed state between part1 and part2 by default", () => {
@@ -132,15 +205,19 @@ describe("framework", () => {
 
     const indexPath = join(dir, "src", "days", "2022", "day07", "index.ts");
     const testPath = join(dir, "src", "days", "2022", "day07", "day07.test.ts");
-    const examplePath = join(dir, "inputs", "2022", "day07", "example.txt");
+    const testYamlPath = join(dir, "src", "days", "2022", "day07", "test.yml");
 
     expect(existsSync(indexPath)).toBe(true);
     expect(existsSync(testPath)).toBe(true);
-    expect(existsSync(examplePath)).toBe(true);
+    expect(existsSync(testYamlPath)).toBe(true);
     expect(await Bun.file(indexPath).text()).toContain(
       'export const title = "No Space Left On Device";',
     );
     expect(await Bun.file(testPath).text()).toContain("year: 2022");
+    expect(loadYamlTestFileSync(testYamlPath)).toEqual({
+      examples: [],
+      expected: undefined,
+    });
 
     // Replace @/lib import in temp dir (which has no tsconfig.json) so Bun can import it directly.
     await Bun.write(indexPath, 'export const title = "No Space Left On Device";\n');
@@ -167,6 +244,130 @@ describe("framework", () => {
       [2024, 1],
       [2024, 2],
     ]);
+  });
+
+  test("parseYamlTestSpec parses tests, multiline data, file refs, and expected", () => {
+    const yaml = `
+tests:
+  - name: square
+    part1: 0
+    part2: 1
+    data: |
+      #...#
+      .....
+      #...#
+  - part2: "abc"
+    input: single line
+  - file: example.txt
+    part1: 42
+    part2:
+
+expected:
+  part1: 100
+  part2: 200
+`;
+
+    expect(parseYamlTestSpec(yaml)).toEqual({
+      examples: [
+        {
+          name: "square",
+          input: "#...#\n.....\n#...#\n",
+          part1: 0,
+          part2: 1,
+        },
+        {
+          name: undefined,
+          input: "single line",
+          part1: undefined,
+          part2: "abc",
+        },
+        {
+          name: undefined,
+          input: { file: "example.txt" },
+          part1: 42,
+          part2: undefined,
+        },
+      ],
+      expected: {
+        part1: 100,
+        part2: 200,
+      },
+    });
+
+    expect(parseYamlTestSpec("")).toEqual({ examples: [] });
+    expect(parseYamlTestSpec("# comment only\n")).toEqual({ examples: [] });
+    expect(parseYamlTestSpec("tests:\n")).toEqual({
+      examples: [],
+      expected: undefined,
+    });
+  });
+
+  test("parseYamlTestSpec validates malformed YAML structures", () => {
+    expect(() => parseYamlTestSpec("tests: [unclosed")).toThrow(
+      "Failed to parse YAML test file",
+    );
+    expect(() => parseYamlTestSpec("- just a list")).toThrow(
+      "top-level value must be a mapping",
+    );
+    expect(() => parseYamlTestSpec("tests: 123")).toThrow(
+      '"tests" must be a list',
+    );
+    expect(() => parseYamlTestSpec("tests:\n  - part1: 1\n")).toThrow(
+      "Missing input",
+    );
+    expect(() =>
+      parseYamlTestSpec("tests:\n  - data: a\n    file: b.txt\n"),
+    ).toThrow("Ambiguous input");
+    expect(() =>
+      parseYamlTestSpec("tests:\n  - data: a\n    part1: true\n"),
+    ).toThrow("Invalid test.yml tests[0].part1");
+    expect(() => parseYamlTestSpec("expected: 42")).toThrow(
+      '"expected" must be a mapping',
+    );
+  });
+
+  test("resolveDayTestYamlPath auto-discovers test.yml/test.yaml and respects file option", async () => {
+    const dir = await makeTempDir();
+    const dayDir = join(dir, "src", "days", "2026", "day05");
+    await mkdir(dayDir, { recursive: true });
+
+    expect(resolveDayTestYamlPath(5, { year: 2026 }, { rootDir: dir })).toBe(
+      undefined,
+    );
+
+    const yamlAlt = join(dayDir, "test.yaml");
+    await Bun.write(yamlAlt, "tests: []\n");
+    expect(resolveDayTestYamlPath(5, { year: 2026 }, { rootDir: dir })).toBe(
+      yamlAlt,
+    );
+
+    const ymlDefault = join(dayDir, "test.yml");
+    await Bun.write(ymlDefault, "tests: []\n");
+    expect(resolveDayTestYamlPath(5, { year: 2026 }, { rootDir: dir })).toBe(
+      ymlDefault,
+    );
+
+    expect(
+      resolveDayTestYamlPath(5, { year: 2026, file: false }, { rootDir: dir }),
+    ).toBe(undefined);
+
+    const customPath = join(dayDir, "custom.yml");
+    await Bun.write(customPath, "tests: []\n");
+    expect(
+      resolveDayTestYamlPath(
+        5,
+        { year: 2026, file: "custom.yml" },
+        { rootDir: dir },
+      ),
+    ).toBe(customPath);
+
+    expect(() =>
+      resolveDayTestYamlPath(
+        5,
+        { year: 2026, file: "missing.yml" },
+        { rootDir: dir },
+      ),
+    ).toThrow("Test file not found");
   });
 
   test("fetchDayInput downloads for older years, caches, and validates responses", async () => {

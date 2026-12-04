@@ -62,18 +62,17 @@ import * as day${padded} from "./index";
 
 testDay(${day}, day${padded}, {
   year: ${year},
-  examples: [
-    {
-      input: { file: "example.txt" },
-      part1: undefined,
-      part2: undefined,
-    },
-  ],
-  expected: {
-    part1: undefined,
-    part2: undefined,
-  },
 });
+`;
+}
+
+function renderTestYamlTemplate(): string {
+  return `tests:
+  # - name: example
+  #   part1:
+  #   part2:
+  #   data: |
+  #     paste example input here
 `;
 }
 
@@ -90,7 +89,7 @@ export async function scaffoldDay(
 
   const indexPath = join(dayDir, "index.ts");
   const testPath = join(dayDir, `day${padded}.test.ts`);
-  const examplePath = join(inputDir, "example.txt");
+  const testYamlPath = join(dayDir, "test.yml");
 
   if (!options.force) {
     for (const target of [indexPath, testPath]) {
@@ -114,9 +113,9 @@ export async function scaffoldDay(
   await Bun.write(testPath, renderTestTemplate(year, day));
   created.push(testPath);
 
-  if (options.force || !existsSync(examplePath)) {
-    await Bun.write(examplePath, "");
-    created.push(examplePath);
+  if (options.force || !existsSync(testYamlPath)) {
+    await Bun.write(testYamlPath, renderTestYamlTemplate());
+    created.push(testYamlPath);
   }
 
   return { year, day, created };

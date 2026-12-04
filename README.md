@@ -19,8 +19,8 @@ Solutions and inputs are organized by year:
 ```
 src/days/<year>/dayXX/index.ts
 src/days/<year>/dayXX/dayXX.test.ts
-inputs/<year>/dayXX/example.txt
-inputs/<year>/dayXX/input.txt   # gitignored (except 2026/day00 sample)
+src/days/<year>/dayXX/test.yml       # example inputs & expected outputs
+inputs/<year>/dayXX/input.txt        # gitignored (except 2026/day00 sample)
 ```
 
 ## Daily Workflow
@@ -28,7 +28,7 @@ inputs/<year>/dayXX/input.txt   # gitignored (except 2026/day00 sample)
 You can target the default year (`AOC_YEAR` in `.env`, defaults to `2026`), or specify any older year using `YYYY/day` or `--year YYYY` (`-y YYYY`):
 
 ```bash
-# 1. Scaffold a day (creates src/days/<year>/dayXX/* + inputs/<year>/dayXX/example.txt, and auto-fetches if AOC_SESSION is set)
+# 1. Scaffold a day (creates src/days/<year>/dayXX/{index.ts,dayXX.test.ts,test.yml}, and auto-fetches if AOC_SESSION is set)
 just new 1 --title "Puzzle Title"
 just new 2024/1 --title "Historian Hysteria"
 just new 1 --year 2023
@@ -83,7 +83,7 @@ export const expected = {
 };
 ```
 
-And `src/days/<year>/dayXX/dayXX.test.ts` pins its year explicitly so older years stay independent of `AOC_YEAR`:
+And `src/days/<year>/dayXX/dayXX.test.ts` pins its year explicitly and automatically loads `src/days/<year>/dayXX/test.yml`:
 
 ```ts
 import { testDay } from "@/framework/test-harness";
@@ -91,9 +91,32 @@ import * as day01 from "./index";
 
 testDay(1, day01, {
   year: 2024,
-  examples: [{ input: { file: "example.txt" }, part1: 10, part2: 20 }],
 });
 ```
+
+Declare test cases (inputs and expected outputs) together in `src/days/<year>/dayXX/test.yml`:
+
+```yaml
+tests:
+  - name: example
+    part1: 10
+    part2: 20
+    data: |
+      1 2 3
+      4 5 6
+  - part2: 1
+    data: |
+      #...#
+      .....
+      #...#
+
+# Optional: expected answers for inputs/<year>/dayXX/input.txt
+expected:
+  part1: 123
+  part2: 456
+```
+
+Each entry in `tests` supports `data` (inline text), `file` (filename under `inputs/<year>/dayXX/`), optional `name`, `part1`, and `part2`. You can also pass `file: "custom.yml"` (or `file: false` to disable auto-loading) and inline `examples` directly to `testDay(...)`.
 
 By default, `parse(input)` runs freshly before `part1` and before `part2` so in-place mutations in Part 1 never leak into Part 2. Set `export const shareParsed = true;` if parsing is expensive and read-only.
 

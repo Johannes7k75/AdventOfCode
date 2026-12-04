@@ -8,3 +8,5 @@ coverage/
 # Advent of Code puzzle inputs & examples
 inputs/**/input.txt
 inputs/**/example*.txt
+src/days/**/test.yml
+src/days/**/test.yaml

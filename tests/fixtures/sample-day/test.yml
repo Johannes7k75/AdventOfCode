@@ -1,0 +1,17 @@
+tests:
+  - name: weighted maze
+    part1: 4
+    part2: 10
+    data: |
+      S.8.E
+      .#9#.
+      .#1#.
+      .....
+  - part1: 3
+    part2: 3
+    data: |
+      S..E
+  - part2: 4
+    data: |
+      S5E
+      ...
